@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff Intro Builder</title>
+<style>
+  /* Builder chrome follows the lecture site's house style: black ground, spaced Gill Sans caps, Palatino text. */
+  :root {
+    color-scheme: dark;
+    --bg: #040404; --panel: #101010; --line: #2a2a2a; --fg: #f2f2f2; --muted: #9a9a9a;
+    --blue: #80b9ff; --sky: #56b4e9; --lav: #c3b8ff;
+    --caps: 'Gill Sans', 'Gill Sans MT', Cabin, 'Helvetica Neue', sans-serif;
+    --body: Palatino, 'Palatino Linotype', 'Book Antiqua', 'URW Palladio L', P052, Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); }
+  body { font: 17px/1.5 var(--body); }
+  header { padding: 28px 24px 18px; border-bottom: 1px solid var(--line); }
+  h1 { font: 400 clamp(20px, 3vw, 30px)/1.2 var(--caps); letter-spacing: .22em; text-transform: uppercase; margin: 0 0 8px; }
+  header p { margin: 0; color: var(--muted); max-width: 75ch; }
+  header em { color: var(--blue); }
+  main { display: grid; grid-template-columns: minmax(320px, 440px) 1fr; gap: 0; min-height: calc(100vh - 120px); }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  form { padding: 18px 20px 40px; border-right: 1px solid var(--line); overflow: auto; }
+  fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 14px; margin: 0 0 16px; background: var(--panel); }
+  legend { font: 13px var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); padding: 0 6px; }
+  label { display: block; font-size: 14px; color: var(--muted); margin: 8px 0 3px; }
+  input[type=text], textarea, select { width: 100%; font: 16px var(--body); color: var(--fg); background: #060606; border: 1px solid #333; border-radius: 6px; padding: 7px 9px; }
+  textarea { resize: vertical; min-height: 54px; }
+  input:focus, textarea:focus, select:focus, button:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+  .row { display: grid; grid-template-columns: 90px 1fr; gap: 8px; align-items: start; }
+  .item { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; position: relative; }
+  .item:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+  .item h3 { font: 13px var(--caps); letter-spacing: .18em; text-transform: uppercase; color: var(--lav); margin: 0 0 2px; }
+  .img-pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+  .thumb { width: 54px; height: 54px; border-radius: 6px; border: 1px solid #444; background: #0d0d0d center/contain no-repeat; flex: none; }
+  button { font: 14px var(--caps); letter-spacing: .12em; text-transform: uppercase; color: var(--fg); background: #1a1a1a; border: 1px solid #3a3a3a; border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+  button:hover { border-color: var(--blue); }
+  button.primary { background: var(--blue); color: #000; border-color: var(--blue); }
+  button.link { background: none; border: 0; padding: 4px 0; color: var(--muted); text-transform: none; letter-spacing: 0; font: 14px var(--body); text-decoration: underline; }
+  .remove { position: absolute; right: 0; top: 6px; }
+  .hint { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+  .preview { padding: 18px 20px 40px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .toolbar .spacer { flex: 1; }
+  .stage-wrap { width: 100%; aspect-ratio: 16 / 9; position: relative; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #040404; }
+  .stage-wrap .cap { position: absolute; left: 10px; bottom: 8px; font: 12px var(--caps); letter-spacing: .2em; text-transform: uppercase; color: #555; z-index: 2; pointer-events: none; }
+  .stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  .stage section { position: relative; }
+  /* Preview of the deck's entrance animations (the real deck runs its own engine). */
+  .playing [data-enter] { opacity: 0; animation: enter-up .6s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: calc(var(--d, 0) * 1s); }
+  .playing [data-enter="fade"] { animation-name: enter-fade; }
+  .playing [data-enter="pop"] { animation-name: enter-pop; }
+  .playing [data-enter="wipe"] { animation-name: enter-wipe; }
+  @keyframes enter-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+  @keyframes enter-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes enter-pop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+  @keyframes enter-wipe { from { opacity: 1; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+  @media (prefers-reduced-motion: reduce) { .playing [data-enter] { animation-duration: .01s; animation-delay: 0s; } }
+  .note { color: var(--muted); font-size: 15px; max-width: 80ch; }
+  .note b { color: var(--fg); font-weight: normal; font-style: italic; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Course staff intro builder</h1>
+  <p>Fill in the form to make your two intro slides for <em>AA228V/CS238V Lecture 1</em>: a background timeline and a few fun facts. The preview updates as you type. When you're happy, click <em>Download my intro</em> and send the file to Sydney. Your photos stay in your browser until you download.</p>
+</header>
+<main>
+  <form id="f" autocomplete="off" onsubmit="return false">
+    <fieldset>
+      <legend>You</legend>
+      <label for="name">Name</label>
+      <input type="text" id="name" placeholder="e.g. Ada Lovelace">
+      <label for="role">Role</label>
+      <input type="text" id="role" value="TA">
+      <div class="img-pick"><span class="thumb" id="photoThumb"></span><button type="button" data-pick="photo">Choose headshot</button><button type="button" class="link" data-clear="photo">remove</button></div>
+      <p class="hint">A square-ish headshot works best. It also goes on the "Course staff intros" slide.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Background timeline</legend>
+      <p class="hint" style="margin-top:0">Each step is a stretch of your path (a degree, a job, a lab), starting in the year you give. Steps alternate below and above the line.</p>
+      <div id="steps"></div>
+      <button type="button" id="addStep">+ Add a step</button>
+      <label for="endLabel">Label for the end of the line</label>
+      <input type="text" id="endLabel" value="Now">
+    </fieldset>
+
+    <fieldset>
+      <legend>Fun facts</legend>
+      <p class="hint" style="margin-top:0">One to four short facts. Each can have a photo, or no picture at all.</p>
+      <div id="facts"></div>
+      <button type="button" id="addFact">+ Add a fun fact</button>
+    </fieldset>
+  </form>
+
+  <div class="preview">
+    <div class="toolbar">
+      <button type="button" id="play">▶ Play animations</button>
+      <span class="spacer"></span>
+      <button type="button" class="primary" id="download">Download my intro</button>
+    </div>
+    <div class="stage-wrap"><div class="stage" id="s1"></div><span class="cap">Slide 1 · Background</span></div>
+    <div class="stage-wrap"><div class="stage" id="s2"></div><span class="cap">Slide 2 · Fun facts</span></div>
+    <p class="note">Tips: keep each label to a few words (it has to fit on a slide); logos with transparent backgrounds look best as <b>logo</b>, photos as <b>photo</b>. Fonts in the preview are close to the deck's but may differ slightly on your computer.</p>
+  </div>
+</main>
+<input type="file" id="file" accept="image/*" hidden>
+
+<script>
+(() => {
+  const PAL = "font-family:Palatino,'Palatino Linotype','Book Antiqua','URW Palladio L',P052,serif;";
+  const FLEXC = "display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;";
+  const FRAME = "border-radius:18px;overflow:hidden;box-sizing:border-box;border:1.5px solid #9a9a9a;background:#0d0d0d";
+  const BLUE = '#80b9ff';
+  const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const txt = s => esc(s).replace(/\n/g, '<br>');
+  const pct = v => +v.toFixed(2) + '%';
+
+  const state = {
+    name: '', role: 'TA', photo: null, endLabel: 'Now',
+    steps: [{ year: '', title: '', img: null, kind: 'logo' }, { year: '', title: '', img: null, kind: 'logo' }],
+    facts: [{ text: '', img: null }, { text: '', img: null }, { text: '', img: null }],
+  };
+
+  // ---------- slide markup (same structure and styles as the instructor's intro slides) ----------
+  function head(st) {
+    const photo = st.photo
+      ? `<img src="${st.photo}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">`
+      : `<div style="width:100%;height:100%;${FLEXC}color:#555;font:24px sans-serif">photo</div>`;
+    return `
+  <div data-staff="photo" style="position:absolute;left:3%;top:13%;width:14%;height:27%;${FRAME}">${photo}</div>
+  <div data-staff="name" style="position:absolute;left:3%;top:5%;width:14%;height:8%;${FLEXC}${PAL}font-size:32px;line-height:1.22;color:#fff;text-wrap:pretty"><div>${esc(st.name || 'Your name')}</div><div style="color:#56b4e9">${esc(st.role || 'TA')}</div></div>`;
+  }
+  function pic(img, kind, box, delay) {
+    if (!img) return '';
+    const [l, t, w, h] = box;
+    const pos = `position:absolute;left:${pct(l)};top:${pct(t)};width:${pct(w)};height:${pct(h)};`;
+    return kind === 'photo'
+      ? `\n  <div data-enter="up" data-delay="${delay}" style="${pos}${FRAME}"><img src="${img}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div>`
+      : `\n  <div data-enter="up" data-delay="${delay}" style="${pos}border-radius:18px;overflow:hidden;background:transparent"><img src="${img}" alt="" style="width:100%;height:100%;object-fit:contain;display:block"></div>`;
+  }
+  function label(text, box, delay, extra = '') {
+    const [l, t, w, h] = box;
+    return `\n  <div data-enter="up" data-delay="${delay}" style="position:absolute;left:${pct(l)};top:${pct(t)};width:${pct(w)};height:${pct(h)};${FLEXC}${PAL}font-size:32px;line-height:1.22;color:#fff;text-wrap:pretty${extra}">${txt(text)}</div>`;
+  }
+  function slideBackground(st) {
+    const steps = st.steps.filter(s => s.year || s.title || s.img);
+    const n = steps.length;
+    const dots = n + 1;                               // one dot per step start, plus the end of the line
+    const x0 = 10, x1 = 90;
+    const xs = Array.from({ length: dots }, (_, i) => dots === 1 ? 50 : x0 + i * (x1 - x0) / (dots - 1));
+    let out = '';
+    out += `\n  <div data-enter="wipe" data-delay="0.2" style="position:absolute;left:7%;top:calc(54% - 1.5px);width:86%;height:3px;background:${BLUE}"></div>`;
+    const years = steps.map(s => s.year).concat([st.endLabel || '']);
+    xs.forEach((x, i) => {
+      const d = (0.45 + i * 0.1).toFixed(2);
+      out += `\n  <div data-enter="pop" data-delay="${d}" style="position:absolute;left:calc(${pct(x)} - 10px);top:calc(54% - 10px);width:20px;height:20px;border-radius:50%;background:${BLUE}"></div>`;
+      if (years[i]) out += `\n  <div data-enter="fade" data-delay="${(+d + 0.05).toFixed(2)}" style="position:absolute;left:${pct(x - 4)};top:47.5%;width:8%;height:5%;${FLEXC}${PAL}font-size:32px;line-height:1.22;color:${BLUE};text-wrap:pretty;white-space:nowrap">${esc(years[i])}</div>`;
+    });
+    // brackets under the line, one per step
+    if (n) {
+      const paths = steps.map((_, i) => {
+        const a = xs[i] / 100 * 1920 + 14, b = xs[i + 1] / 100 * 1920 - 14;
+        return `<path d="M ${a.toFixed(0)} 602 L ${a.toFixed(0)} 616 L ${b.toFixed(0)} 616 L ${b.toFixed(0)} 602"></path>`;
+      }).join('');
+      out += `\n  <svg data-enter="wipe" data-delay="${(0.55 + dots * 0.1).toFixed(2)}" viewBox="0 0 1920 1080" style="position:absolute;left:0%;top:0%;width:100%;height:100%;pointer-events:none;overflow:visible;fill:none;stroke:${BLUE};stroke-width:4;stroke-linecap:round;stroke-linejoin:round">${paths}</svg>`;
+    }
+    steps.forEach((s, i) => {
+      const mid = (xs[i] + xs[i + 1]) / 2, span = xs[i + 1] - xs[i];
+      const w = Math.min(span - 1, 22), iw = Math.min(span - 2, s.kind === 'photo' ? 16 : 12);
+      const d1 = (0.75 + dots * 0.1 + i * 0.15).toFixed(2), d2 = (+d1 + 0.1).toFixed(2);
+      if (i % 2 === 0) {          // below the line: label, then picture
+        out += label(s.title, [mid - w / 2, 59.5, w, 8], d1);
+        out += pic(s.img, s.kind, [mid - iw / 2, 69, iw, 20], d2);
+      } else {                    // above the line: picture, then label
+        out += pic(s.img, s.kind, [mid - iw / 2, 14, iw, 22], d2);
+        out += label(s.title, [mid - w / 2, 37.5, w, 8], d1);
+      }
+    });
+    return section(st, 'background', head(st) + out);
+  }
+  function slideFacts(st) {
+    const facts = st.facts.filter(f => f.text || f.img);
+    const n = Math.max(facts.length, 1);
+    const left = 21, right = 97, gap = 2;
+    const w = (right - left - gap * (n - 1)) / n;
+    let out = '';
+    facts.forEach((f, i) => {
+      const x = left + i * (w + gap);
+      const d1 = (0.2 + i * 0.4).toFixed(2), d2 = (+d1 + 0.05).toFixed(2);
+      const hasImg = !!f.img;
+      out += `\n  <div data-enter="up" data-delay="${d1}" style="position:absolute;left:${pct(x)};top:${hasImg ? 6 : 30}%;width:${pct(w)};height:${hasImg ? 14 : 40}%;${FLEXC}${PAL}font-size:34px;line-height:1.22;color:#fff;text-wrap:pretty">${txt(f.text)}</div>`;
+      if (hasImg) {
+        const iw = Math.min(w, 24);
+        out += `\n  <div data-enter="up" data-delay="${d2}" style="position:absolute;left:${pct(x + (w - iw) / 2)};top:22%;width:${pct(iw)};height:66%;${FRAME}"><img src="${f.img}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div>`;
+      }
+    });
+    return section(st, 'fun facts', head(st) + out);
+  }
+  function section(st, what, inner) {
+    const who = (st.name || 'TA').trim();
+    return `<section data-label="${esc(who)}: ${what}" data-screen-label="${esc(who)}: ${what}" data-builds="0" style="position:relative;width:1920px;height:1080px;background:#040404;overflow:hidden">${inner}
+</section>`;
+  }
+
+  // ---------- form ----------
+  const $ = id => document.getElementById(id);
+  function stepItem(s, i) {
+    return `<div class="item" data-i="${i}">
+      <h3>Step ${i + 1}</h3>${state.steps.length > 1 ? `<button type="button" class="link remove" data-del-step="${i}">remove</button>` : ''}
+      <div class="row"><div><label>Start year</label><input type="text" data-step="${i}" data-k="year" value="${esc(s.year)}" placeholder="2021"></div>
+      <div><label>What</label><input type="text" data-step="${i}" data-k="title" value="${esc(s.title)}" placeholder="B.S. Computer Science"></div></div>
+      <div class="img-pick"><span class="thumb" style="background-image:${s.img ? `url(${s.img})` : 'none'}"></span>
+        <button type="button" data-pick="step:${i}">${s.img ? 'Change' : 'Add'} picture</button>
+        <select data-step="${i}" data-k="kind" aria-label="Picture style" style="width:auto"><option value="logo"${s.kind === 'logo' ? ' selected' : ''}>logo</option><option value="photo"${s.kind === 'photo' ? ' selected' : ''}>photo</option></select>
+        ${s.img ? `<button type="button" class="link" data-clear="step:${i}">remove</button>` : ''}</div>
+    </div>`;
+  }
+  function factItem(f, i) {
+    return `<div class="item" data-i="${i}">
+      <h3>Fun fact ${i + 1}</h3>${state.facts.length > 1 ? `<button type="button" class="link remove" data-del-fact="${i}">remove</button>` : ''}
+      <label>Fact</label><textarea data-fact="${i}" placeholder="I once ...">${esc(f.text)}</textarea>
+      <div class="img-pick"><span class="thumb" style="background-image:${f.img ? `url(${f.img})` : 'none'}"></span>
+        <button type="button" data-pick="fact:${i}">${f.img ? 'Change' : 'Add'} photo</button>
+        ${f.img ? `<button type="button" class="link" data-clear="fact:${i}">remove</button>` : ''}</div>
+    </div>`;
+  }
+  function renderForm() {
+    $('steps').innerHTML = state.steps.map(stepItem).join('');
+    $('facts').innerHTML = state.facts.map(factItem).join('');
+    $('addStep').hidden = state.steps.length >= 6;
+    $('addFact').hidden = state.facts.length >= 4;
+    $('photoThumb').style.backgroundImage = state.photo ? `url(${state.photo})` : 'none';
+  }
+  function renderPreview() {
+    $('s1').innerHTML = slideBackground(state);
+    $('s2').innerHTML = slideFacts(state);
+    for (const el of document.querySelectorAll('.stage [data-delay]')) el.style.setProperty('--d', el.dataset.delay);
+    fit();
+  }
+  function fit() {
+    for (const s of document.querySelectorAll('.stage')) s.style.transform = `scale(${s.parentElement.clientWidth / 1920})`;
+  }
+  addEventListener('resize', fit);
+
+  $('f').addEventListener('input', e => {
+    const t = e.target;
+    if (t.id === 'name' || t.id === 'role' || t.id === 'endLabel') state[t.id] = t.value;
+    else if (t.dataset.step != null) state.steps[+t.dataset.step][t.dataset.k] = t.value;
+    else if (t.dataset.fact != null) state.facts[+t.dataset.fact].text = t.value;
+    save(); renderPreview();
+  });
+  $('f').addEventListener('change', e => { if (e.target.dataset.k === 'kind') { save(); renderPreview(); } });
+
+  let picking = null;
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.pick) { picking = b.dataset.pick; $('file').value = ''; $('file').click(); }
+    else if (b.dataset.clear) { setImg(b.dataset.clear, null); }
+    else if (b.dataset.delStep != null) { state.steps.splice(+b.dataset.delStep, 1); renderForm(); renderPreview(); save(); }
+    else if (b.dataset.delFact != null) { state.facts.splice(+b.dataset.delFact, 1); renderForm(); renderPreview(); save(); }
+  });
+  $('addStep').onclick = () => { state.steps.push({ year: '', title: '', img: null, kind: 'logo' }); renderForm(); renderPreview(); };
+  $('addFact').onclick = () => { state.facts.push({ text: '', img: null }); renderForm(); renderPreview(); };
+  $('file').addEventListener('change', async () => {
+    const f = $('file').files[0]; if (!f || !picking) return;
+    setImg(picking, await shrink(f));
+  });
+  function setImg(where, data) {
+    if (where === 'photo') state.photo = data;
+    else { const [k, i] = where.split(':'); (k === 'step' ? state.steps : state.facts)[+i].img = data; }
+    renderForm(); renderPreview();
+  }
+
+  // Keep files reasonable: photos become JPEGs no larger than 1600px; small or transparent images are kept as they are.
+  function readURL(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
+  async function shrink(f) {
+    const url = await readURL(f);
+    if (/svg|gif/.test(f.type) || f.size < 300 * 1024) return url;
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height);
+    if (f.type === 'image/png') {               // keep transparency for logos
+      const px = g.getImageData(0, 0, c.width, c.height).data; let alpha = false;
+      for (let p = 3; p < px.length; p += 4 * 97) if (px[p] < 250) { alpha = true; break; }
+      if (alpha) return c.toDataURL('image/png');
+    }
+    return c.toDataURL('image/jpeg', 0.86);
+  }
+
+  // ---------- play preview ----------
+  $('play').onclick = () => {
+    for (const s of document.querySelectorAll('.stage')) { s.classList.remove('playing'); void s.offsetWidth; s.classList.add('playing'); }
+  };
+
+  // ---------- download ----------
+  $('download').onclick = () => {
+    if (!state.name.trim()) { alert('Please add your name first.'); $('name').focus(); return; }
+    const slug = state.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'ta';
+    const sections = slideBackground(state) + '\n' + slideFacts(state);
+    const meta = { name: state.name.trim(), role: state.role.trim() || 'TA', slug, photo: state.photo, version: 1 };
+    const file = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Staff intro: ${esc(meta.name)}</title>
+<style>body{margin:0;background:#111;display:flex;flex-direction:column;align-items:center;gap:24px;padding:24px}.s{width:min(96vw,1280px);aspect-ratio:16/9;overflow:hidden;position:relative}.s>div{width:1920px;height:1080px;transform-origin:0 0}</style></head>
+<body>
+<!-- AA228V staff intro. Send this file to the instructor; it is added to the Lecture 1 deck as-is. -->
+<script type="application/json" id="staff-intro-meta">${JSON.stringify(meta).replace(/</g, '\\u003c')}<\/script>
+<template id="staff-intro-sections">
+${sections}
+</template>
+<div class="s"><div id="a"></div></div><div class="s"><div id="b"></div></div>
+<script>
+const t=document.getElementById('staff-intro-sections').content.querySelectorAll('section');
+document.getElementById('a').append(t[0].cloneNode(true));document.getElementById('b').append(t[1].cloneNode(true));
+const fit=()=>document.querySelectorAll('.s>div').forEach(d=>d.style.transform='scale('+d.parentElement.clientWidth/1920+')');fit();addEventListener('resize',fit);
+<\/script>
+</body></html>`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([file], { type: 'text/html' }));
+    a.download = `staff-intro-${slug}.html`;
+    document.body.append(a); a.click(); a.remove();
+  };
+
+  // ---------- remember text between visits (not the photos) ----------
+  const KEY = 'aa228v-staff-intro-draft';
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ name: state.name, role: state.role, endLabel: state.endLabel,
+        steps: state.steps.map(s => ({ year: s.year, title: s.title, kind: s.kind })), facts: state.facts.map(f => ({ text: f.text })) }));
+    } catch (e) { /* storage unavailable: nothing to do */ }
+  }
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (d) {
+      Object.assign(state, { name: d.name || '', role: d.role || 'TA', endLabel: d.endLabel ?? 'Now' });
+      if (d.steps?.length) state.steps = d.steps.map(s => ({ ...s, img: null }));
+      if (d.facts?.length) state.facts = d.facts.map(f => ({ ...f, img: null }));
+    }
+  } catch (e) { /* ignore a bad or blocked draft */ }
+  $('name').value = state.name; $('role').value = state.role; $('endLabel').value = state.endLabel;
+  renderForm(); renderPreview();
+  if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
