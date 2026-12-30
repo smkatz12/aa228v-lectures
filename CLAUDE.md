@@ -14,6 +14,7 @@ Pushing to `main` publishes to https://smkatz12.github.io/aa228v-lectures/ about
   [lecture-deck-tools](https://github.com/smkatz12/lecture-deck-tools) (see `shared/README.md`). Don't edit here; changes go to lecture-deck-tools and are copied in on purpose.
 - `lectures/*/ink.json`: Sydney's published ink, written by the deck's Publish button. Never edit or delete.
 - `tools/staff-intro/`: page TAs use to make their Lecture 1 intro slides (it downloads a file with two `<section>`s).
+- `reference/second-order-methods/`: a model deck to learn from (see "Bigger changes"). Don't edit.
 - `handoff/`: material from the original Keynote-to-Claude Design conversion. Reference only.
 
 ## Finding a slide
@@ -61,6 +62,29 @@ improve them where it helps students. Propose and make larger changes when they 
   reveal one idea per click, cut text that the speaker will say anyway.
 - Merge slides that repeat a figure with small changes into one interactive slide (see the ink rule below first).
 - Clean up layouts that were constrained by Keynote: alignment, consistent spacing, readable font sizes, sharper (SVG) figures.
+
+### The model to aim for: `reference/second-order-methods/`
+
+Sydney's favourite deck so far is the AA222 *Second-Order Methods* lecture (Algorithms for Optimization, ch. 6), built
+from the book chapter rather than from Keynote. It is kept in `reference/second-order-methods/` as a model (not linked from the site; don't edit it).
+Read its slide list and its demo script before proposing a redesign. What makes it work:
+
+- **Question, then answer.** A slide poses a question in one line ("What happens when f is exactly quadratic?"),
+  and the next slide answers it, often with a live demo. The heading carries across with `data-mm`.
+- **One idea per slide, few words.** Short sentences in large type; the speaker says the rest.
+- **Demos that show the mechanism, not a picture of it.** Fit a parabola and jump to its bottom with Step / Reset buttons;
+  click the plot to pick a new starting point; zoom to show a local approximation; switch between failure cases
+  (oscillation, divergence, a maximum, flat curvature) on the same axes; side-by-side Newton vs. secant; a "race" of
+  gradient descent, DFP, BFGS and L-BFGS on Rosenbrock with Play / Reset; a counter that shows how Hessian size grows with dimension.
+- **Builds stay simple.** Most demo slides have no click builds; the live demo is the build.
+- **A "Your turn" slide** with a worked answer revealed on click, and a short summary at the end.
+- **How the demos are written** (in the single inline `<script>` at the end): a numeric core of pure functions
+  (line search, trajectories), checked in node before wiring up the drawing; small helpers for buttons, toggles and
+  clickable plots that call `stopPropagation()` so a tap on a control never advances the slide; demos rebuilt on the
+  deck's `slidechange` event so they reset when the slide is revisited; plots drawn on canvas in the house colors.
+
+Note: that deck is structured differently from the AA228V decks (its engine and demos live in a plain inline `<script>`;
+the AA228V decks keep theirs in a `text/x-dc` script), so borrow its patterns and code, not its file structure.
 
 How to work on these:
 
