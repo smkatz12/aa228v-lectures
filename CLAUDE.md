@@ -1,6 +1,7 @@
 # Working on the AA228V/CS238V lecture decks
 
-Sydney edits these decks while practicing lectures: small wording fixes, moved or resized images, build order, timing.
+Sydney edits these decks while practicing lectures: small fixes (wording, images, build order, timing) and larger
+improvements that make slides smoother and more interactive (see "Bigger changes").
 The repo is the source of truth for every published deck. Edit here; don't send changes back through Claude Design.
 Pushing to `main` publishes to https://smkatz12.github.io/aa228v-lectures/ about a minute later.
 
@@ -47,10 +48,42 @@ Find the section by `data-label` or by the number in `data-screen-label`. If mor
 - Photo frames: `border-radius:18px; border:1.5px solid #9a9a9a; background:#0d0d0d; overflow:hidden`.
 - Copy styles from a neighbouring element on the same slide rather than inventing new ones.
 
+## Bigger changes: smoother, more interactive slides
+
+Small fixes are only part of the job. The decks started as Keynote slides, so many of them still carry Keynote's limits:
+static figures, text-heavy builds, animations that only fake a process. Now that the decks are HTML, Sydney wants to
+improve them where it helps students. Propose and make larger changes when they make an idea clearer, for example:
+
+- Turn a static plot or a sequence of build steps into a live figure: drag a point, move a slider, step a simulation,
+  resample with a button, toggle between methods on the same axes.
+- Replace a "fake" animation (a series of screenshots or hand-placed shapes) with one computed in the page, so it is exact and can be replayed.
+- Smooth the flow between slides: carry a figure across slides with `data-mm` instead of cutting to a new copy,
+  reveal one idea per click, cut text that the speaker will say anyway.
+- Merge slides that repeat a figure with small changes into one interactive slide (see the ink rule below first).
+- Clean up layouts that were constrained by Keynote: alignment, consistent spacing, readable font sizes, sharper (SVG) figures.
+
+How to work on these:
+
+1. **Propose before building.** For anything beyond a small fix, describe the change in a few lines
+   (what the slide does now, what it would do, why it is clearer) and wait for Sydney's OK. Offer two options when the right direction isn't obvious.
+2. **One slide or one short run of slides at a time.** Keep each change easy to review and to revert.
+3. **Keep the content correct.** The decks follow the book *Algorithms for Validation*. Don't change definitions, notation,
+   equations or algorithm steps unless asked. When a demo computes something, it must match the method as taught (same notation, same example system).
+4. **Make it work for presenting.** Sydney lectures from an iPad with an Apple Pencil, with ink on top of the slides, and also from a laptop with a clicker or keyboard.
+   - Interactive controls need large tap targets and must work with touch and Pencil, not just a mouse.
+   - Don't capture the arrow keys, space, P, L or Esc, which drive navigation, present mode and the laser.
+   - Every interactive slide needs a sensible starting state that looks right before anyone touches it, and should reset when the slide is revisited.
+   - Clicker advances should still step through the slide's builds in order; interaction is extra, never required to move on.
+5. **Stay self-contained.** Write demos as plain JavaScript and SVG/canvas inside the deck's `index.html`, following the existing `data-demo` slides in that deck.
+   Don't add new libraries or CDNs; the decks already depend on React, KaTeX CSS and Google Fonts loading from the internet.
+6. **Keep the house style** (below). New elements should look like they belong in the deck.
+
 ## Rules that matter
 
 - **Ink is keyed by slide number.** Adding, deleting or reordering slides in a deck that has an `ink.json` shifts all later ink
   onto the wrong slides. Before doing that, say so and confirm with Sydney. Edits within a slide are safe.
+  When a redesign would merge or split slides, prefer keeping the same number of sections (for example, keep a slide
+  and make the next one the interactive version) unless Sydney says the ink for that lecture doesn't matter.
 - New images go in that lecture's `images/` folder with a relative `src="images/…"`. Prefer SVG or PDF-converted SVG for figures, so they stay sharp.
 - Leave `<meta name="deck-id">` alone: it keys the ink storage.
 - Don't touch other lectures than the one being edited.
